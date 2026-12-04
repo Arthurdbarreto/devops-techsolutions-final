@@ -1,0 +1,13 @@
+.git
+.github
+tests
+scripts
+monitor
+secrets
+backups
+.env
+.env.example
+README.md
+ROTEIRO_EXECUCAO.md
+.deploy-state-*
+__pycache__

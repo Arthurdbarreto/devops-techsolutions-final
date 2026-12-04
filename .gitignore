@@ -1,0 +1,13 @@
+# Segredos e estado privado — nunca vao para o Git
+.env
+secrets/
+backups/
+.deploy-state-*
+*.sql
+!backups/exemplo-pedidos_lab.sql
+!backups/pedidos_lab_recuperada.sql
+
+# Python / sistema
+__pycache__/
+*.pyc
+.DS_Store

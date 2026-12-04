@@ -1,0 +1,16 @@
+# TechSolutions — deploy HML / PROD (somente imagem, sem build)
+# Uso via scripts/deploy.sh, que define IMAGEM, VERSAO e PORTA_APP.
+# HML:  docker compose -p techsolutions-hml  -f compose.deploy.yaml up -d
+# PROD: docker compose -p techsolutions-prod -f compose.deploy.yaml up -d
+# Exemplo manual (nao use latest em producao):
+#   IMAGEM=docker.io/arthurdbarreto/techsolutions@sha256:<digest> VERSAO=2.0.0 PORTA_APP=8090 \
+#     docker compose -p techsolutions-hml -f compose.deploy.yaml up -d
+
+services:
+  app:
+    image: ${IMAGEM:?Defina IMAGEM como docker.io/arthurdbarreto/techsolutions@sha256:<digest>}
+    environment:
+      VERSAO: "${VERSAO:?Defina VERSAO}"
+    ports:
+      - "127.0.0.1:${PORTA_APP:-8090}:80"
+    restart: unless-stopped

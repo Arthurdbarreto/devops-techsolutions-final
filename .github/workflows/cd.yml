@@ -1,0 +1,66 @@
+name: CD
+
+# Entrega continua: deploy em HML por workflow_dispatch.
+# A promocao para PROD usa o MESMO digest ja aprovado em HML,
+# sem reconstruir a imagem (Continuous Delivery, nao Deployment automatico).
+# Requer na VM de destino um runner self-hosted autorizado com label cd-lab
+# e acesso ao Docker, e os secrets DOCKERHUB_USERNAME e DOCKERHUB_TOKEN
+# configurados no GitHub. Ambientes hml/prod devem existir quando disponivel.
+# Se nao houver runner local, rode o deploy local pelo script apos a CI verde
+# e registre a limitacao (nao afirme que o GitHub fez o deploy automaticamente).
+
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: "Ambiente de destino"
+        required: true
+        default: "hml"
+        type: choice
+        options:
+          - hml
+          - prod
+      digest:
+        description: "Referencia da imagem ja publicada e aprovada (docker.io/arthurdbarreto/techsolutions@sha256:...)"
+        required: true
+        type: string
+      versao:
+        description: "Versao da imagem (ex.: 2.0.0)"
+        required: true
+        default: "2.0.0"
+        type: string
+
+jobs:
+  cd:
+    name: CD em ${{ inputs.ambiente }}
+    runs-on: [self-hosted, cd-lab]
+    environment: ${{ inputs.ambiente }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Testes Python (versao)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Baixar imagem aprovada por digest (sem rebuild na promocao)
+        run: docker pull "${{ inputs.digest }}"
+
+      - name: Smoke test da imagem por digest
+        run: |
+          TAG_TEMP="techsolutions:cd-${{ inputs.versao }}"
+          docker tag "${{ inputs.digest }}" "$TAG_TEMP"
+          bash scripts/testar_imagem.sh "$TAG_TEMP" "${{ inputs.versao }}"
+
+      - name: Deploy em ${{ inputs.ambiente }}
+        run: bash scripts/deploy.sh "${{ inputs.ambiente }}" "${{ inputs.digest }}" "${{ inputs.versao }}"
+
+      - name: Validacao pos-deploy
+        run: |
+          if [ "${{ inputs.ambiente }}" = "hml" ]; then curl -fsS http://127.0.0.1:8090/; fi
+          if [ "${{ inputs.ambiente }}" = "prod" ]; then curl -fsS http://127.0.0.1:8092/; fi

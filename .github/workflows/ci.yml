@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    name: Testes, Compose e build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testes Python (versao)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validar Compose DEV
+        run: docker compose -p techsolutions-dev config -q
+
+      - name: Validar Compose de deploy
+        run: IMAGEM=docker.io/arthurdbarreto/techsolutions:ci VERSAO=2.0.0 PORTA_APP=8090 docker compose -f compose.deploy.yaml config -q
+
+      - name: Build da imagem
+        run: docker build -t techsolutions:ci .
+
+      - name: Smoke test HTTP da imagem
+        run: bash scripts/testar_imagem.sh techsolutions:ci "$(cat VERSION)"

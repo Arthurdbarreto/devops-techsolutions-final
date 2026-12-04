@@ -1,0 +1,67 @@
+# TechSolutions — ambiente DEV
+# Subir: docker compose -p techsolutions-dev up -d --build
+# App: http://127.0.0.1:8080 | phpMyAdmin: http://127.0.0.1:8081
+# MySQL: apenas interno (3306 entre servicos, sem porta publicada).
+# Senhas via Docker secrets (arquivos locais em secrets/, fora do Git).
+# Variaveis nao secretas via .env (copie .env.example para .env).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: techsolutions-dev:local
+    container_name: techsolutions-dev-app
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: techsolutions-dev-mysql
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-empresa}
+      MYSQL_USER: ${MYSQL_USER:-labuser}
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+      MYSQL_PASSWORD_FILE: /run/secrets/mysql_password
+    secrets:
+      - mysql_root_password
+      - mysql_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "--password=$$(cat /run/secrets/mysql_root_password)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: techsolutions-dev-phpmyadmin
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: ${MYSQL_USER:-labuser}
+      PMA_PASSWORD_FILE: /run/secrets/mysql_password
+    secrets:
+      - mysql_password
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+secrets:
+  mysql_root_password:
+    file: ./secrets/mysql_root.txt
+  mysql_password:
+    file: ./secrets/mysql_password.txt
+
+volumes:
+  mysql_data:

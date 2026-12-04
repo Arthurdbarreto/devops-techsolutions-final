@@ -1,0 +1,36 @@
+# TechSolutions — observabilidade (Prometheus + Grafana)
+# Subir: docker compose -p techsolutions-monitor -f monitor/compose.monitor.yaml up -d
+# Prometheus: http://127.0.0.1:9090 | Grafana: http://127.0.0.1:3000
+# Grafana inicial: admin / admin — TROQUE a senha no primeiro acesso.
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.0.0
+    container_name: techsolutions-monitor-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: techsolutions-monitor-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
