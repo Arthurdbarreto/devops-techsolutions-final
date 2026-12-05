@@ -26,9 +26,8 @@ IMAGEM_ANTERIOR=""
 VERSAO_ANTERIOR=""
 if [ -f "$ESTADO" ]; then
   # shellcheck disable=SC1090
-  . "$ESTADO"
-  IMAGEM_ANTERIOR="${IMAGEM:-}"
-  VERSAO_ANTERIOR="${VERSAO:-}"
+  IMAGEM_ANTERIOR="$(sed -n 's/^IMAGEM=//p' "$ESTADO")"
+  VERSAO_ANTERIOR="$(sed -n 's/^VERSAO=//p' "$ESTADO")"
   echo "Estado anterior: imagem=$IMAGEM_ANTERIOR versao=$VERSAO_ANTERIOR"
 fi
 
